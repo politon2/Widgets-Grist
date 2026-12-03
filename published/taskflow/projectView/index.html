@@ -188,9 +188,9 @@
         .project-tasks-table tr.priority-1 { background: rgba(239, 68, 68, 0.12); }
         .project-followup { margin-top: 8px; border-top: 1px solid var(--border); }
         .project-followup summary { padding: 7px 2px; color: var(--text-muted); font-size: 0.75rem; font-weight: 600; cursor: pointer; }
-        .project-followup-modes, .project-followup-toolbar { display: flex; align-items: center; gap: 4px; margin-bottom: 5px; }
-        .project-followup-modes button, .project-followup-toolbar button { min-width: 26px; height: 25px; padding: 0 7px; border: 1px solid var(--border); border-radius: 4px; background: var(--card-bg); color: var(--text-muted); font-size: 0.72rem; cursor: pointer; }
-        .project-followup-modes button.active, .project-followup-toolbar button:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
+        .project-followup-toolbar { display: flex; align-items: center; gap: 4px; margin-bottom: 5px; }
+        .project-followup-actions [data-mode], .project-followup-toolbar button { min-height: 26px; padding: 0 8px; border: 1px solid var(--border); border-radius: 4px; background: var(--card-bg); color: var(--text-muted); font-size: 0.72rem; cursor: pointer; }
+        .project-followup-actions [data-mode].active, .project-followup-toolbar button:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
         .project-followup-toolbar button strong { font-size: 0.8rem; }
         .project-followup-toolbar button em { font-size: 0.8rem; }
         .project-followup textarea { display: block; width: 100%; min-height: 90px; padding: 8px; border: 1px solid var(--border); border-radius: 6px; background: #f1f5f9; color: var(--text); font: inherit; font-size: 0.75rem; resize: vertical; }
@@ -1164,21 +1164,19 @@ function renderProjects(comp, fp, ft) {
                         </tbody>
                     </table>
                 </div>` : ''}
-                <details class="project-followup" onclick="event.stopPropagation()">
+                <details class="project-followup" data-mode="preview" onclick="event.stopPropagation()">
                     <summary>Suivi fil de l'eau</summary>
-                    <div class="project-followup-modes">
-                        <button type="button" class="active" aria-pressed="true" onclick="setProjectFollowupMode(this, 'edit')">Modifier</button>
-                        <button type="button" aria-pressed="false" onclick="setProjectFollowupMode(this, 'preview')">Aperçu</button>
-                    </div>
-                    <div class="project-followup-toolbar">
+                    <div class="project-followup-toolbar" hidden>
                         <button type="button" title="Gras" aria-label="Gras" onclick="formatProjectFollowup(${p.id}, 'bold')"><strong>B</strong></button>
                         <button type="button" title="Italique" aria-label="Italique" onclick="formatProjectFollowup(${p.id}, 'italic')"><em>I</em></button>
                         <button type="button" title="Liste à puces" aria-label="Liste à puces" onclick="formatProjectFollowup(${p.id}, 'bullet')">•</button>
                         <button type="button" title="Liste numérotée" aria-label="Liste numérotée" onclick="formatProjectFollowup(${p.id}, 'numbered')">1.</button>
                     </div>
-                    <textarea id="projectFollowup-${p.id}" aria-label="Suivi du projet ${escapeHtml(p.nom)}">${escapeHtml(p.suivi || '')}</textarea>
-                    <div class="project-followup-preview" hidden></div>
+                    <textarea id="projectFollowup-${p.id}" aria-label="Suivi du projet ${escapeHtml(p.nom)}" hidden>${escapeHtml(p.suivi || '')}</textarea>
+                    <div class="project-followup-preview">${renderProjectFollowupMarkdown(p.suivi || '')}</div>
                     <div class="project-followup-actions">
+                        <button type="button" data-mode="preview" class="active" aria-pressed="true" onclick="setProjectFollowupMode(this, 'preview')">Aperçu</button>
+                        <button type="button" data-mode="edit" aria-pressed="false" onclick="handleProjectFollowupEditAction(this, ${p.id})">Modifier</button>
                         <button class="project-followup-save" type="button" title="Enregistrer le suivi" aria-label="Enregistrer le suivi" onclick="saveProjectFollowup(${p.id}, this)">
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
                         </button>
@@ -1339,18 +1337,29 @@ function setProjectFollowupMode(button, mode) {
     const textarea = container.querySelector('textarea');
     const toolbar = container.querySelector('.project-followup-toolbar');
     const preview = container.querySelector('.project-followup-preview');
-    const buttons = container.querySelectorAll('.project-followup-modes button');
     const isPreview = mode === 'preview';
 
+    container.dataset.mode = mode;
     textarea.hidden = isPreview;
     toolbar.hidden = isPreview;
     preview.hidden = !isPreview;
     if (isPreview) preview.innerHTML = renderProjectFollowupMarkdown(textarea.value);
-    buttons.forEach(modeButton => {
-        const isActive = modeButton === button;
+    container.querySelectorAll('.project-followup-actions [data-mode]').forEach(modeButton => {
+        const isActive = modeButton.dataset.mode === mode;
         modeButton.classList.toggle('active', isActive);
         modeButton.setAttribute('aria-pressed', String(isActive));
     });
+    const editButton = container.querySelector('[data-mode="edit"]');
+    editButton.textContent = isPreview ? 'Modifier' : 'Valider';
+}
+
+function handleProjectFollowupEditAction(button, projectId) {
+    const container = button.closest('.project-followup');
+    if (container.dataset.mode === 'edit') {
+        saveProjectFollowup(projectId, button, true);
+    } else {
+        setProjectFollowupMode(button, 'edit');
+    }
 }
 
 function formatProjectFollowup(projectId, format) {
@@ -1436,17 +1445,18 @@ function renderProjectFollowupMarkdown(markdown) {
     return blocks.join('') || '<p>Aucun suivi renseigné.</p>';
 }
 
-async function saveProjectFollowup(projectId, button) {
+async function saveProjectFollowup(projectId, button, returnToPreview = false) {
     const project = projects.find(p => String(p.id) === String(projectId));
     const container = button.closest('.project-followup');
     const textarea = container.querySelector('textarea');
     const status = container.querySelector('.project-followup-status');
-    if (!project || !textarea) return;
+    if (!project || !textarea) return false;
 
     if (!gristReady) {
         project.suivi = textarea.value;
         status.textContent = 'Enregistré localement';
-        return;
+        if (returnToPreview) setProjectFollowupMode(container.querySelector('[data-mode="preview"]'), 'preview');
+        return true;
     }
 
     button.disabled = true;
@@ -1455,9 +1465,12 @@ async function saveProjectFollowup(projectId, button) {
         await grist.docApi.applyUserActions([['UpdateRecord', 'Projects', project.id, { suivi: textarea.value }]]);
         project.suivi = textarea.value;
         status.textContent = 'Enregistré';
+        if (returnToPreview) setProjectFollowupMode(container.querySelector('[data-mode="preview"]'), 'preview');
+        return true;
     } catch (e) {
         console.error('Erreur enregistrement du suivi:', e);
         status.textContent = 'Erreur d’enregistrement';
+        return false;
     } finally {
         button.disabled = false;
     }
