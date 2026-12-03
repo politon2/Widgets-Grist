@@ -193,17 +193,14 @@
         .project-followup-actions [data-mode].active, .project-followup-toolbar button:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
         .project-followup-toolbar button strong { font-size: 0.8rem; }
         .project-followup-toolbar button em { font-size: 0.8rem; }
+        .project-followup [hidden] { display: none !important; }
         .project-followup textarea { display: block; width: 100%; min-height: 90px; padding: 8px; border: 1px solid var(--border); border-radius: 6px; background: #f1f5f9; color: var(--text); font: inherit; font-size: 0.75rem; resize: vertical; }
         .project-followup textarea:focus { outline: none; border-color: var(--primary); }
         .project-followup-preview { min-height: 90px; padding: 8px; border: 1px solid var(--border); border-radius: 6px; background: #f1f5f9; color: var(--text); font-size: 0.75rem; overflow-wrap: anywhere; }
         .project-followup-preview p { margin: 0 0 8px; }
         .project-followup-preview p:last-child { margin-bottom: 0; }
         .project-followup-preview ul, .project-followup-preview ol { margin: 0 0 8px 20px; }
-        .project-followup-preview[hidden] { display: none; }
         .project-followup-actions { display: flex; align-items: center; gap: 7px; margin-top: 5px; }
-        .project-followup-save { width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border); border-radius: 5px; background: var(--card-bg); color: var(--text-muted); cursor: pointer; }
-        .project-followup-save:hover { color: var(--primary); border-color: var(--primary); }
-        .project-followup-save:disabled { opacity: 0.5; cursor: wait; }
         .project-followup-status { color: var(--text-muted); font-size: 0.68rem; }
 
         /* ── List ── */
@@ -1175,11 +1172,7 @@ function renderProjects(comp, fp, ft) {
                     <textarea id="projectFollowup-${p.id}" aria-label="Suivi du projet ${escapeHtml(p.nom)}" hidden>${escapeHtml(p.suivi || '')}</textarea>
                     <div class="project-followup-preview">${renderProjectFollowupMarkdown(p.suivi || '')}</div>
                     <div class="project-followup-actions">
-                        <button type="button" data-mode="preview" class="active" aria-pressed="true" onclick="setProjectFollowupMode(this, 'preview')">Aperçu</button>
                         <button type="button" data-mode="edit" aria-pressed="false" onclick="handleProjectFollowupEditAction(this, ${p.id})">Modifier</button>
-                        <button class="project-followup-save" type="button" title="Enregistrer le suivi" aria-label="Enregistrer le suivi" onclick="saveProjectFollowup(${p.id}, this)">
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-                        </button>
                         <span class="project-followup-status" aria-live="polite"></span>
                     </div>
                 </details>
