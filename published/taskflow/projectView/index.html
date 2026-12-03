@@ -1325,8 +1325,9 @@ function selectTask(id) {
     if (gristReady && grist.setSelectedRows) grist.setSelectedRows([id]);
 }
 
-function setProjectFollowupMode(button, mode) {
-    const container = button.closest('.project-followup');
+function setProjectFollowupMode(target, mode) {
+    const container = target?.matches('.project-followup') ? target : target?.closest('.project-followup');
+    if (!container) return;
     const textarea = container.querySelector('textarea');
     const toolbar = container.querySelector('.project-followup-toolbar');
     const preview = container.querySelector('.project-followup-preview');
@@ -1448,7 +1449,7 @@ async function saveProjectFollowup(projectId, button, returnToPreview = false) {
     if (!gristReady) {
         project.suivi = textarea.value;
         status.textContent = 'Enregistré localement';
-        if (returnToPreview) setProjectFollowupMode(container.querySelector('[data-mode="preview"]'), 'preview');
+        if (returnToPreview) setProjectFollowupMode(container, 'preview');
         return true;
     }
 
@@ -1458,7 +1459,7 @@ async function saveProjectFollowup(projectId, button, returnToPreview = false) {
         await grist.docApi.applyUserActions([['UpdateRecord', 'Projects', project.id, { suivi: textarea.value }]]);
         project.suivi = textarea.value;
         status.textContent = 'Enregistré';
-        if (returnToPreview) setProjectFollowupMode(container.querySelector('[data-mode="preview"]'), 'preview');
+        if (returnToPreview) setProjectFollowupMode(container, 'preview');
         return true;
     } catch (e) {
         console.error('Erreur enregistrement du suivi:', e);
