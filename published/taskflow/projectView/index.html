@@ -186,6 +186,15 @@
         .project-tasks-table td { color: var(--text); }
         .project-tasks-table tr.priority-2 { background: rgba(251, 191, 36, 0.15); }
         .project-tasks-table tr.priority-1 { background: rgba(239, 68, 68, 0.12); }
+        .project-followup { margin-top: 8px; border-top: 1px solid var(--border); }
+        .project-followup summary { padding: 7px 2px; color: var(--text-muted); font-size: 0.75rem; font-weight: 600; cursor: pointer; }
+        .project-followup textarea { display: block; width: 100%; min-height: 90px; padding: 8px; border: 1px solid var(--border); border-radius: 6px; font: inherit; font-size: 0.75rem; resize: vertical; }
+        .project-followup textarea:focus { outline: none; border-color: var(--primary); }
+        .project-followup-actions { display: flex; align-items: center; gap: 7px; margin-top: 5px; }
+        .project-followup-save { width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border); border-radius: 5px; background: var(--card-bg); color: var(--text-muted); cursor: pointer; }
+        .project-followup-save:hover { color: var(--primary); border-color: var(--primary); }
+        .project-followup-save:disabled { opacity: 0.5; cursor: wait; }
+        .project-followup-status { color: var(--text-muted); font-size: 0.68rem; }
 
         /* ── List ── */
         .list-items { display: flex; flex-direction: column; gap: 3px; }
@@ -1145,6 +1154,16 @@ function renderProjects(comp, fp, ft) {
                         </tbody>
                     </table>
                 </div>` : ''}
+                <details class="project-followup">
+                    <summary>Suivi</summary>
+                    <textarea aria-label="Suivi du projet ${escapeHtml(p.nom)}">${escapeHtml(p.suivi || '')}</textarea>
+                    <div class="project-followup-actions">
+                        <button class="project-followup-save" type="button" title="Enregistrer le suivi" aria-label="Enregistrer le suivi" onclick="saveProjectFollowup(${p.id}, this)">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                        </button>
+                        <span class="project-followup-status" aria-live="polite"></span>
+                    </div>
+                </details>
             </div>
         </div>`;
     }).join('')}</div>`;
@@ -1292,6 +1311,33 @@ async function loadAllData() {
 
 function selectTask(id) {
     if (gristReady && grist.setSelectedRows) grist.setSelectedRows([id]);
+}
+
+async function saveProjectFollowup(projectId, button) {
+    const project = projects.find(p => String(p.id) === String(projectId));
+    const container = button.closest('.project-followup');
+    const textarea = container.querySelector('textarea');
+    const status = container.querySelector('.project-followup-status');
+    if (!project || !textarea) return;
+
+    if (!gristReady) {
+        project.suivi = textarea.value;
+        status.textContent = 'Enregistré localement';
+        return;
+    }
+
+    button.disabled = true;
+    status.textContent = 'Enregistrement...';
+    try {
+        await grist.docApi.applyUserActions([['UpdateRecord', 'Projects', project.id, { suivi: textarea.value }]]);
+        project.suivi = textarea.value;
+        status.textContent = 'Enregistré';
+    } catch (e) {
+        console.error('Erreur enregistrement du suivi:', e);
+        status.textContent = 'Erreur d’enregistrement';
+    } finally {
+        button.disabled = false;
+    }
 }
 
 async function markDone(taskId, event) {
