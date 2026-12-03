@@ -73,6 +73,8 @@
         .column-count { background: var(--border); color: var(--text-muted); padding: 2px 8px; border-radius: 10px; font-size: 0.7rem; font-weight: 600; }
         .column-add { width: 28px; height: 28px; border: none; background: var(--card-bg); border-radius: 6px; cursor: pointer; color: var(--text-muted); font-size: 1rem; }
         .column-add:hover { background: var(--primary-light); color: var(--primary); }
+        .column-add-dropdown { position: relative; }
+        .column-add-menu { left: auto; right: 0; min-width: 180px; }
         .column-body { flex: 1; padding: 8px; overflow-y: auto; min-height: 100px; }
 
         /* Cards */
@@ -615,7 +617,10 @@
                 <div class="kanban-column" data-key="${col.key}">
                     <div class="column-header">
                         <span class="column-title">${col.icon || ''} ${escapeHtml(col.label)} <span class="column-count">${col.tasks.length}</span></span>
-                        <button class="column-add" onclick="openCreatePanelForColumn('${col.key}')" title="Ajouter">+</button>
+                        <div class="column-add-dropdown filter-dropdown">
+                            <button class="column-add" onclick="toggleColumnMenu('${col.key}')" title="Ajouter">+</button>
+                            ${renderColumnCategoryMenu(col.key)}
+                        </div>
                     </div>
                     <div class="column-body" id="col-${col.key}">${col.tasks.map(t => renderCard(t)).join('')}</div>
                 </div>
@@ -765,8 +770,24 @@
         }
 
         function openCreatePanel() { openCreatePanelForColumn(groupBy === 'statut' ? 'todo' : groupBy === 'priorite' ? '3' : projects.length ? String(projects[0].id) : 'none'); }
+
+        function renderColumnCategoryMenu(colKey) {
+            const categories = [
+                ['architecture', '🏗️', 'Architecture'],
+                ['fonctionnel', '⚙️', 'Fonctionnel'],
+                ['technique', '🔧', 'Technique'],
+                ['budget', '💰', 'Budget'],
+                ['transfert', '🔄', 'Transfert']
+            ];
+            return `<div class="filter-menu column-add-menu" id="columnMenu-${colKey}">${categories.map(([category, icon, label]) => `<div class="filter-option" onclick="openCreatePanelWithCategory('${category}', '${colKey}')">${icon} ${label}</div>`).join('')}</div>`;
+        }
+
+        function toggleColumnMenu(colKey) {
+            document.querySelectorAll('.filter-menu').forEach(menu => menu.classList.remove('open'));
+            document.getElementById(`columnMenu-${colKey}`).classList.toggle('open');
+        }
         
-        function openCreatePanelWithCategory(categorie) {
+        function openCreatePanelWithCategory(categorie, colKey = null) {
             const categoryPresets = {
                 architecture: { priorite: '3', type: 'tache', titre: 'Architecture', description: 'Tâche d\'architecture', subtasks: [{ id: Date.now(), text: 'Créer DDS', done: false }, { id: Date.now() + 1, text: 'Kickoff', done: false }, { id: Date.now() + 2, text: 'DAv0', done: false }, { id: 1774856563420, text: 'DAv1', done: false }] },
                 fonctionnel: { priorite: '3', type: 'tache', titre: 'Fonctionnel', description: 'Tâche fonctionnelle', subtasks: [{ id: Date.now(), text: 'Expression de Besoins', done: false }, { id: Date.now() + 1, text: 'Présentation MOA', done: false }, { id: Date.now() + 2, text: 'CdC v0', done: false }, { id: Date.now() + 3, text: 'CdC v1 ou SFG', done: false }] },
@@ -775,13 +796,13 @@
                 technique: { priorite: '3', type: 'tache', titre: 'Technique', description: 'Tâche technique', subtasks: [{ id: Date.now(), text: 'Créer DDS Sécurité', done: false }, { id: Date.now() + 1, text: 'Réunion ENF', done: false }, { id: Date.now() + 2, text: 'Revue technique', done: false }] }
             };
             const preset = categoryPresets[categorie] || {};
-            openCreatePanelForColumnWithPreset(preset, categorie);
-            toggleFilterMenu('create'); // Fermer le menu après sélection
+            openCreatePanelForColumnWithPreset(preset, categorie, colKey);
+            document.querySelectorAll('.filter-menu').forEach(menu => menu.classList.remove('open'));
         }
         
-        function openCreatePanelForColumnWithPreset(preset, categorie) {
-            const colKey = groupBy === 'statut' ? 'todo' : groupBy === 'priorite' ? '3' : projects.length ? String(projects[0].id) : 'none';
-            openCreatePanelForColumn(colKey, preset, categorie);
+        function openCreatePanelForColumnWithPreset(preset, categorie, colKey = null) {
+            const defaultColKey = groupBy === 'statut' ? 'todo' : groupBy === 'priorite' ? '3' : projects.length ? String(projects[0].id) : 'none';
+            openCreatePanelForColumn(colKey ?? defaultColKey, preset, categorie);
         }
 
         function openCreatePanelForColumn(colKey, extraPreset = {}, categorie = null) {
